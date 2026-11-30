@@ -2,7 +2,7 @@
 <html lang="sk">
 <head>
 <meta charset="UTF-8">
-<meta name="app-version" content="v36">
+<meta name="app-version" content="v37">
 <meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no">
 <!-- Zakáz cachovania – vždy načítaj čerstvú verziu -->
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
@@ -751,7 +751,7 @@ body[data-role="technik"] #page5 { display:flex!important; flex-direction:column
             <th></th>
             <th><input type="text" id="f-id" oninput="renderObjTable()" placeholder="filter"></th>
             <th><input type="text" id="f-meno" oninput="renderObjTable()" placeholder="filter"></th>
-            <th><input type="text" id="f-adresa" oninput="renderObjTable()" placeholder="filter"></th>
+            <th><input type="text" id="f-adresa" oninput="renderObjTable()" placeholder="filter" style="display:block;width:100%"><select id="f-okres" onchange="renderObjTable()" title="Okres (ECV) – zo zápisu objednávky, inak podľa obce v adrese" style="display:block;width:100%;margin-top:2px"><option value="">okres: všetky</option></select></th>
             <th><select id="f-typ" onchange="renderObjTable()"><option value="">–</option></select></th>
             <th><select id="f-balik" onchange="renderObjTable()"><option value="">–</option></select></th>
             <th><input type="text" id="f-prij" oninput="dtTxtChange('prij')" placeholder="4.2026 / 2026" title="Rok: 2026 · Mesiac: 4.2026 · Deň: 15.4.2026" style="display:block;width:100%"><input type="date" id="f-prij-d" oninput="dtPickChange('prij')" style="display:block;width:100%;margin-top:2px"></th>
@@ -2328,7 +2328,7 @@ function quickFilter(mode){
       const t=document.getElementById('f-'+c);   if(t) t.value='';
       const d=document.getElementById('f-'+c+'-d'); if(d) d.value='';
     });
-    ['f-typ','f-balik','f-dolt','f-add'].forEach(id=>{const e=document.getElementById(id); if(e) e.value='';});
+    ['f-typ','f-balik','f-dolt','f-add','f-okres'].forEach(id=>{const e=document.getElementById(id); if(e) e.value='';});
     // Multi-select technikov – zaškrtni "Všetci"
     const all=document.getElementById('ms-all');
     if(all && !all.checked){ all.checked=true; if(typeof msSelectAll==='function') msSelectAll(all); }
@@ -2843,7 +2843,27 @@ function filterBalikForTyp(typVal){
   const list=(allowed.size>0)?full.filter(b=>allowed.has(b)):full;
   dlBal.innerHTML=list.map(v=>`<option>${v}</option>`).join('');
 }
+// v37: okres objednávky = zapísaný okres (region), inak odhad z obce v adrese (detectOkres).
+// Výsledok sa pamätá na objekte (_okA = adresa, z ktorej sa počítal), aby sa pri 10k riadkoch
+// nevolal detectOkres pri každom prekreslení.
+function okresObj(o){
+  const reg=(o.region||'').trim().toUpperCase();
+  if(reg) return reg;
+  const a=o.adresa||'';
+  if(o._okA!==a){ o._okA=a; o._okD=(detectOkres(a)||'').toUpperCase(); }
+  return o._okD;
+}
+function fillOkresFilter(){
+  const sel=document.getElementById('f-okres'); if(!sel) return;
+  const cur=sel.value;
+  const vals=[...new Set(MOCK_OBJ.map(okresObj).filter(Boolean))].sort();
+  const bez=MOCK_OBJ.some(o=>!okresObj(o));
+  sel.innerHTML='<option value="">okres: všetky</option>'+vals.map(v=>`<option value="${v}">${v}</option>`).join('')
+    +(bez?'<option value="__none__">bez okresu</option>':'');
+  if(cur && [...sel.options].some(op=>op.value===cur)) sel.value=cur;
+}
 function fillFilterDropdowns(){
+  fillOkresFilter();
   ['f-typ'].forEach(id=>{
     const sel=document.getElementById(id);
     const vals=[...new Set(MOCK_OBJ.map(o=>o.typ).filter(Boolean))].sort();
@@ -5301,6 +5321,7 @@ function renderObjTable(){
   const fid=normDiakr(document.getElementById('f-id').value||'');
   const fmeno=normDiakr(document.getElementById('f-meno').value||'');
   const fadr=normDiakr(document.getElementById('f-adresa').value||'');
+  const fokres=(document.getElementById('f-okres')||{}).value||'';
   const ftyp=document.getElementById('f-typ').value;
   const fbal=document.getElementById('f-balik').value;
   const fprij=dtVal('prij');
@@ -5337,6 +5358,7 @@ function renderObjTable(){
   if(fid)rows=rows.filter(o=>normDiakr(o.id_obj||'').includes(fid));
   if(fmeno)rows=rows.filter(o=>normDiakr(o.meno||'').includes(fmeno));
   if(fadr)rows=rows.filter(o=>normDiakr(o.adresa||'').includes(fadr));
+  if(fokres)rows=rows.filter(o=>fokres==='__none__'?!okresObj(o):okresObj(o)===fokres);
   if(ftyp)rows=rows.filter(o=>o.typ===ftyp);
   if(fbal)rows=rows.filter(o=>o.balik===fbal);
   if(fprij)rows=rows.filter(o=>dateFilterMatch(o.prijatia,fprij));
