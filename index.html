@@ -2,7 +2,7 @@
 <html lang="sk">
 <head>
 <meta charset="UTF-8">
-<meta name="app-version" content="v37">
+<meta name="app-version" content="v38">
 <meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no">
 <!-- Zakáz cachovania – vždy načítaj čerstvú verziu -->
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
@@ -793,7 +793,7 @@ body[data-role="technik"] #page5 { display:flex!important; flex-direction:column
     </div>
     <div class="tbl-wrap">
       <table class="tbl" id="p-tbl">
-        <thead><tr><th>Technik</th><th>ID</th><th>Meno</th><th>Adresa</th><th>Typ</th><th>Balík</th><th>Prijatie</th><th>LT</th><th>ADD</th><th>Poznámky</th></tr></thead>
+        <thead><tr><th>Technik</th><th>ID</th><th>Meno</th><th>Adresa</th><th title="Okres (ECV) – zo zápisu objednávky, inak podľa obce v adrese">Okres</th><th>Typ</th><th>Balík</th><th>Prijatie</th><th>LT</th><th>ADD</th><th>Poznámky</th></tr></thead>
         <tbody id="p-tbody"></tbody>
       </table>
     </div>
@@ -5468,7 +5468,7 @@ function showPlan(){
   document.getElementById('p-tbody').innerHTML=rows.map(o=>`
     <tr class="${farbaCls(getDisplayFarba(o))}" ondblclick="otvorEditModal('${o.id_obj}')">
       <td>${o.zdroj||''}</td><td class="td-mono">${o.id_obj}</td><td>${o.meno||''}</td>
-      <td>${o.adresa||''}</td><td>${o.typ||''}</td><td>${o.balik||''}</td>
+      <td>${o.adresa||''}</td><td style="font-weight:600;white-space:nowrap">${okresObj(o)}</td><td>${o.typ||''}</td><td>${o.balik||''}</td>
       <td>${fmtD(o.prijatia)}</td><td>${fmtD(o.lt)}</td><td>${o.add_txt||''}</td>
       <td style="max-width:200px;overflow:hidden;text-overflow:ellipsis">${o.pozn||''}</td>
     </tr>`).join('');
